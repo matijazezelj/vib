@@ -4,6 +4,8 @@ All notable changes to VIB are documented here.
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-06
+
 ### Added
 - A "Scan Errors" stat and a "Failed Scans" table on the dashboard. A failed scan used to be invisible there: the image just kept the counts from
   its last good scan.
