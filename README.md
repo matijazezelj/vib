@@ -48,9 +48,10 @@ Copy `.env.example` to `.env` and adjust:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `GRAFANA_ADMIN_PASSWORD` | `changeme` | Grafana admin password — **set this before exposing Grafana** |
+| `GRAFANA_ADMIN_PASSWORD` | — (required) | Grafana admin password; the stack refuses to start without it |
 | `GRAFANA_PORT` | `3001` | Host port for Grafana |
 | `VICTORIAMETRICS_PORT` | `8429` | Host port for VictoriaMetrics |
+| `VICTORIAMETRICS_RETENTION` | `90d` | How long VictoriaMetrics keeps samples |
 | `SCAN_INTERVAL_HOURS` | `6` | How often to re-scan (hours) |
 | `SCAN_ON_STARTUP` | `true` | Run a scan immediately on start |
 | `SEVERITY_FILTER` | all | Severities to report (`CRITICAL,HIGH,MEDIUM,LOW,UNKNOWN`) |
@@ -62,6 +63,8 @@ Copy `.env.example` to `.env` and adjust:
 | `BIND_ADDR` | `127.0.0.1` | Interface the Grafana/VictoriaMetrics ports bind to |
 | `AIB_BASE_URL` | — | AIB URL to feed critical/high findings into asset graph |
 | `AIB_API_TOKEN` | — | AIB API token |
+| `GRAFANA_TAG` | `13.2.3` | Grafana image tag (pinned; bump deliberately) |
+| `VICTORIAMETRICS_TAG` | `v1.153.0` | VictoriaMetrics image tag (pinned; bump deliberately) |
 
 ---
 
@@ -90,6 +93,7 @@ make down        # stop
 make logs        # follow all container logs
 make scan-now    # trigger an immediate scan
 make build       # rebuild scanner image
+make test        # run the scanner unit tests
 make clean       # stop and delete all volumes (destroys data)
 ```
 

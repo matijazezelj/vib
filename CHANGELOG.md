@@ -4,6 +4,15 @@ All notable changes to VIB are documented here.
 
 ## [Unreleased]
 
+### Changed
+- `SEVERITY_FILTER` is normalised (case, spaces) before it reaches Trivy, and an empty or unknown severity stops the scanner at startup instead of
+  failing every scan.
+- The Trivy tarball is checked against pinned sha256 sums at build time. Bumping `TRIVY_VERSION` now means updating the sums too.
+- `requests` 2.32.3 → 2.34.2 (2.32.3 is affected by CVE-2024-47081).
+
+### Removed
+- `configs/trivy.yaml`: nothing mounted or read it.
+
 ### Fixed
 - Images removed from a host, and CVEs fixed in an image, kept their last counts inside every `last_over_time(...[8h])` window, so for two hours after each
   scan the totals were the union of two scans (live: 240 critical against a real 154). At the end of each complete scan the scanner now reads back the

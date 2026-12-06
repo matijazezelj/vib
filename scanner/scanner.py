@@ -50,6 +50,11 @@ if SCAN_INTERVAL_HOURS <= 0:
 SCAN_ON_STARTUP = os.environ.get("SCAN_ON_STARTUP", "true").lower() == "true"
 SEVERITY_FILTER = os.environ.get("SEVERITY_FILTER", "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL")
 SEVERITIES = [s.strip().upper() for s in SEVERITY_FILTER.split(",") if s.strip()]
+_VALID_SEVERITIES = {"UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL"}
+if not SEVERITIES or set(SEVERITIES) - _VALID_SEVERITIES:
+    logger.error("FATAL: SEVERITY_FILTER must list some of %s, got %r",
+                 ",".join(sorted(_VALID_SEVERITIES)), SEVERITY_FILTER)
+    sys.exit(1)
 try:
     TRIVY_TIMEOUT = int(os.environ.get("TRIVY_TIMEOUT", "300"))
 except ValueError:
@@ -141,7 +146,7 @@ def scan_image(image: str, docker_url: str = "") -> Optional[dict]:
         "trivy", "image",
         "--format", "json",
         "--timeout", f"{TRIVY_TIMEOUT}s",
-        "--severity", SEVERITY_FILTER,
+        "--severity", ",".join(SEVERITIES),
         "--quiet",
     ]
     if IGNORE_UNFIXED:
@@ -628,7 +633,7 @@ def run_scan() -> None:
 
     push_scan_summary(images_scanned, total_vulns, scan_ts)
     logger.info("─── Scan complete: %d images across %d host(s), %d vulnerabilities ───",
-                images_scanned, len(hosts), total_vulns)
+                images_scanned, len(scanned_hosts), total_vulns)
 
 
 def main() -> None:

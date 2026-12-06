@@ -1,4 +1,4 @@
-.PHONY: up down restart logs build clean scan-now
+.PHONY: up down restart logs build clean scan-now test
 
 up:
 	docker compose up -d
@@ -14,6 +14,9 @@ build:
 
 logs:
 	docker compose logs -f
+
+test:
+	python -m unittest discover -s scanner/tests -v
 
 scan-now:
 	docker exec vib-scanner python /app/scanner.py --once

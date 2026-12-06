@@ -6,14 +6,19 @@ ARG TARGETARCH
 RUN apk add --no-cache curl ca-certificates docker-cli
 
 # Trivy names its release assets by its own arch labels, not Docker's TARGETARCH.
+# The sha256 sums are pinned for TRIVY_VERSION: bumping the version means updating them from
+# that release's trivy_<version>_checksums.txt, or the build fails here.
 RUN case "${TARGETARCH:-amd64}" in \
-        amd64) trivy_arch=Linux-64bit ;; \
-        arm64) trivy_arch=Linux-ARM64 ;; \
-        arm)   trivy_arch=Linux-ARM ;; \
+        amd64) trivy_arch=Linux-64bit; sha=8b4376d5d6befe5c24d503f10ff136d9e0c49f9127a4279fd110b727929a5aa9 ;; \
+        arm64) trivy_arch=Linux-ARM64; sha=2f6bb988b553a1bbac6bdd1ce890f5e412439564e17522b88a4541b4f364fc8d ;; \
+        arm)   trivy_arch=Linux-ARM;   sha=12537cc6bf3f45e28e0b6b8bea0382ec9fabb468e0c3372e376474d5002c2ffe ;; \
         *) echo "Unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
     esac && \
-    curl -sfL "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_${trivy_arch}.tar.gz" \
-    | tar -xz -C /usr/local/bin trivy && \
+    curl -sfL -o /tmp/trivy.tar.gz \
+        "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_${trivy_arch}.tar.gz" && \
+    echo "${sha}  /tmp/trivy.tar.gz" | sha256sum -c - && \
+    tar -xzf /tmp/trivy.tar.gz -C /usr/local/bin trivy && \
+    rm /tmp/trivy.tar.gz && \
     trivy --version
 
 WORKDIR /app

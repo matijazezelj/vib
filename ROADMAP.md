@@ -7,7 +7,7 @@
 - [ ] SBOM export (CycloneDX / SPDX) alongside metrics
 
 ## v0.3
-- [ ] Multi-host scanning via remote Docker socket
+- [x] Multi-host scanning via remote Docker socket (`DOCKER_HOSTS`)
 - [ ] Historical CVE trend comparison (week-over-week delta)
 - [ ] OIB integration — expose CVE counts as OpenCost context
 
