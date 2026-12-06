@@ -4,7 +4,13 @@ All notable changes to VIB are documented here.
 
 ## [Unreleased]
 
+### Added
+- A "Scan Errors" stat and a "Failed Scans" table on the dashboard. A failed scan used to be invisible there: the image just kept the counts from
+  its last good scan.
+
 ### Changed
+- `vib_scan_errors_total` goes back to 0 when the image next scans cleanly, or when it is no longer on a scanned host. It used to stay at 1 until it
+  aged out of the query window.
 - `SEVERITY_FILTER` is normalised (case, spaces) before it reaches Trivy, and an empty or unknown severity stops the scanner at startup instead of
   failing every scan.
 - The Trivy tarball is checked against pinned sha256 sums at build time. Bumping `TRIVY_VERSION` now means updating the sums too.

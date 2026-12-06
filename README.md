@@ -14,7 +14,7 @@ Part of the [in-a-box-tools](https://in-a-box-tools.tech) ecosystem.
 |-----------|---------|
 | **Trivy scanner** | CVE scanning via Docker socket — OS packages + language deps |
 | **VictoriaMetrics** | Lightweight Prometheus-compatible storage (90 day retention) |
-| **Grafana** | Pre-built dashboard: severity counts, trend chart, per-image table, CVE list with NVD links |
+| **Grafana** | Pre-built dashboard: severity counts, trend chart, per-image table, CVE list with NVD links, failed scans |
 
 ![Dashboard preview](docs/dashboard-preview.png)
 
@@ -78,7 +78,7 @@ VIB pushes these metrics to VictoriaMetrics (queryable as Prometheus):
 | `vib_cve_info` | `image`, `cve_id`, `package`, `severity`, `has_fix`, `host` | One series per CVE (value = CVSS score) |
 | `vib_scan_timestamp` | `image`, `host` | Unix timestamp of last scan per image |
 | `vib_image_vulnerabilities_total` | `image`, `host` | Total CVE count per image |
-| `vib_scan_errors_total` | `image`, `host` | Emitted (value `1`) when an image fails to scan or parse |
+| `vib_scan_errors_total` | `image`, `host` | `1` while an image's latest scan failed; back to `0` once it scans cleanly or is gone |
 | `vib_images_scanned_total` | — | Total images scanned in last run |
 | `vib_total_vulnerabilities` | — | Total CVEs found in last run |
 | `vib_last_scan_timestamp` | — | Unix timestamp of last full scan |

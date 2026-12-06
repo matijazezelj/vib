@@ -77,9 +77,10 @@ ADDITIONAL_IMAGES = [
     if img.strip()
 ]
 
-# Per-image series that a later scan may stop emitting (image removed, CVE fixed). Their last
-# non-zero sample would otherwise keep counting inside every last_over_time() window.
-STALE_METRICS = ("vib_vulnerabilities_total", "vib_image_vulnerabilities_total", "vib_cve_info")
+# Per-image series that a later scan may stop emitting (image removed, CVE fixed, scan recovered).
+# Their last non-zero sample would otherwise keep counting inside every last_over_time() window.
+STALE_METRICS = ("vib_vulnerabilities_total", "vib_image_vulnerabilities_total", "vib_cve_info",
+                 "vib_scan_errors_total")
 STALE_LOOKBACK = "48h"
 
 
@@ -297,6 +298,9 @@ def push_metrics(image: str, vulns: list[dict], scan_ts: float, host: str = "loc
     lines.append(f'vib_scan_timestamp{{image="{safe_image}",host="{safe_host}"}} {scan_ts} {ts_ms}')
     lines.append(f'vib_image_vulnerabilities_total{{image="{safe_image}",host="{safe_host}"}} {len(vulns)} {ts_ms}')
     emitted.add(_series_key("vib_image_vulnerabilities_total", {"image": image, "host": host}))
+    # This scan succeeded: clear any error an earlier scan of the image reported.
+    lines.append(f'vib_scan_errors_total{{image="{safe_image}",host="{safe_host}"}} 0 {ts_ms}')
+    emitted.add(_series_key("vib_scan_errors_total", {"image": image, "host": host}))
 
     payload = "\n".join(lines)
     for attempt in range(2):
@@ -339,7 +343,11 @@ def push_metrics(image: str, vulns: list[dict], scan_ts: float, host: str = "loc
 
 
 def push_scan_error(image: str, host: str, scan_ts: float) -> None:
-    """Push a vib_scan_errors_total counter when a Trivy scan/parse fails."""
+    """Set vib_scan_errors_total to 1 for an image whose Trivy scan or parse failed.
+
+    It goes back to 0 when the image next scans cleanly (push_metrics), or when it is no
+    longer found on a scanned host (zero_stale_series).
+    """
     ts_ms = int(scan_ts * 1000)
     safe_image = _safe_label(image)
     safe_host = _safe_label(host)

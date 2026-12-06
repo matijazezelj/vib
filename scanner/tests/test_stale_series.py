@@ -78,6 +78,20 @@ class ZeroStaleSeriesTest(unittest.TestCase):
         emitted = self.emit(image, [], "docker-vm")
         self.assertEqual(self.run_zero(previous, emitted, {"docker-vm"}), set())
 
+    def test_scan_error_clears_on_success_or_removal_but_not_on_another_failure(self):
+        ts_ms = int(TS * 1000)
+        previous = {"vib_scan_errors_total": [{"image": "fixed:1", "host": "docker-vm"},
+                                              {"image": "gone:1", "host": "docker-vm"},
+                                              {"image": "still-broken:1", "host": "docker-vm"}]}
+        with mock.patch.object(scanner.requests, "post") as post:
+            post.return_value.status_code = 204
+            emitted = scanner.push_metrics("fixed:1", [], TS, host="docker-vm")
+        self.assertIn(f'vib_scan_errors_total{{image="fixed:1",host="docker-vm"}} 0 {ts_ms}',
+                      post.call_args.kwargs["data"].split("\n"))
+
+        lines = self.run_zero(previous, emitted, {"docker-vm"}, failed={("still-broken:1", "docker-vm")})
+        self.assertEqual(lines, {f'vib_scan_errors_total{{host="docker-vm",image="gone:1"}} 0 {ts_ms}'})
+
     def test_unreadable_vm_skips_cleanup(self):
         with mock.patch.object(scanner.requests, "get", side_effect=scanner.requests.ConnectionError("down")), \
              mock.patch.object(scanner.requests, "post") as post:
