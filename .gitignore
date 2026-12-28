@@ -4,3 +4,6 @@ __pycache__/
 .DS_Store
 *.log
 trivy-cache/
+# Ignore lists belong to each install
+ignores/*
+!ignores/README.md
