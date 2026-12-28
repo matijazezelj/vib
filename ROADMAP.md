@@ -4,7 +4,7 @@ Already shipped: multi-host scanning via remote Docker daemons (`DOCKER_HOSTS`);
 
 ## v0.3
 - [ ] Slack / Teams alert webhook for new critical CVEs
-- [ ] Per-image ignore lists (`.trivyignore` per image)
+- [x] Per-image ignore lists (`.trivyignore` per image)
 - [ ] Kubernetes pod scanning via kubeconfig mount
 - [x] SBOM export (CycloneDX / SPDX) alongside metrics
 

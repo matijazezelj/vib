@@ -63,6 +63,12 @@ make build                   # rebuild scanner
 make up                      # apply changes
 ```
 
+Your own files in `ignores/` are not tracked by git, so updating leaves them alone.
+
+## Ignoring CVEs
+
+See [ignores/README.md](../ignores/README.md).
+
 ## Uninstalling
 
 ```bash

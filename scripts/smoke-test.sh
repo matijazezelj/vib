@@ -25,8 +25,15 @@ if [ -n "$existing" ]; then
   exit 1
 fi
 
+# Ignore one CVE the image is known to have. In the repo, because Docker may not share the system temp directory.
+IGNORED_CVE=CVE-2022-48174
+ignores=$(mktemp -d "$PWD/.smoke-ignores-XXXXXX")
+chmod 755 "$ignores"
+ignore_file="$ignores/${IMAGE//:/@}.trivyignore"
+
 cleanup() {
   status=$?
+  rm -rf "$ignores"
   if [ "$status" -ne 0 ]; then compose logs --tail 80 || true; fi
   compose down -v --remove-orphans >/dev/null 2>&1 || true
   exit "$status"
@@ -53,7 +60,9 @@ compose up -d vib-victoriametrics
 retry 60 curl -sf -o /dev/null "$VM/health"
 
 # Grafana starts after the scan: the scanner scans every running container, and Grafana's image is large.
-compose run --rm --no-deps -T vib-scanner python scanner.py --once
+mkdir -p "$(dirname "$ignore_file")"
+echo "$IGNORED_CVE" > "$ignore_file"
+compose run --rm --no-deps -T -v "$ignores:/ignores:ro" vib-scanner python scanner.py --once
 
 echo "Checking metrics for $IMAGE"
 labels="image=\"$IMAGE\",host=\"additional\""
@@ -61,6 +70,11 @@ retry 60 has_result "$VM" "last_over_time(vib_scan_timestamp{$labels}[1h])"
 retry 60 has_result "$VM" "last_over_time(vib_image_vulnerabilities_total{$labels}[1h]) > 0"
 retry 60 has_result "$VM" "last_over_time(vib_cve_info{$labels}[1h]) > 0"
 retry 60 has_result "$VM" "last_over_time(vib_scan_errors_total{$labels}[1h]) == 0"
+
+if has_result "$VM" "last_over_time(vib_cve_info{$labels,cve_id=\"$IGNORED_CVE\"}[1h])"; then
+  echo "$IGNORED_CVE is in an ignore list but was still reported" >&2
+  exit 1
+fi
 
 echo "Checking the long-running scanner and Grafana"
 compose up -d
