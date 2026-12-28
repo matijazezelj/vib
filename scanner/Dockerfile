@@ -1,4 +1,4 @@
-FROM python:3.12-alpine
+FROM python:3.15-alpine
 
 ARG TRIVY_VERSION=0.70.0
 ARG TARGETARCH
