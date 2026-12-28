@@ -531,6 +531,32 @@ def report_to_aib(image: str, vulns: list[dict]) -> None:
 
 # ── Main scan loop ────────────────────────────────────────────────────────────
 
+def _process_image(image: str, docker_url: str, host: str, scan_ts: float) -> Optional[tuple[list[dict], set]]:
+    """Scan one image and report the result everywhere it goes.
+
+    Returns (vulnerabilities, series written), or None if the scan or the parse failed.
+    """
+    result = scan_image(image, docker_url)
+    if result is None:
+        push_scan_error(image, host, scan_ts)
+        return None
+
+    try:
+        vulns = dedupe_vulnerabilities(extract_vulnerabilities(result))
+    except Exception as e:
+        logger.error("Failed to extract vulnerabilities for %s: %s", image, e)
+        push_scan_error(image, host, scan_ts)
+        return None
+
+    emitted = push_metrics(image, vulns, scan_ts, host=host)
+    report_to_aib(image, vulns)
+
+    crit = sum(1 for v in vulns if v["severity"] == "CRITICAL")
+    high = sum(1 for v in vulns if v["severity"] == "HIGH")
+    logger.info("  %s — %d vulns (%d critical, %d high)", image, len(vulns), crit, high)
+    return vulns, emitted
+
+
 def run_scan() -> None:
     logger.info("─── Starting vulnerability scan ───")
     scan_ts = time.time()
@@ -558,29 +584,14 @@ def run_scan() -> None:
             if _shutdown.is_set():
                 logger.info("Shutdown requested, aborting scan loop.")
                 break
-            result = scan_image(image, docker_url)
-            if result is None:
-                push_scan_error(image, host_name, scan_ts)
+            outcome = _process_image(image, docker_url, host_name, scan_ts)
+            if outcome is None:
                 failed.add((image, host_name))
                 continue
-
-            try:
-                vulns = dedupe_vulnerabilities(extract_vulnerabilities(result))
-            except Exception as e:
-                logger.error("Failed to extract vulnerabilities for %s: %s", image, e)
-                push_scan_error(image, host_name, scan_ts)
-                failed.add((image, host_name))
-                continue
-
+            vulns, series = outcome
             total_vulns += len(vulns)
             images_scanned += 1
-
-            emitted |= push_metrics(image, vulns, scan_ts, host=host_name)
-            report_to_aib(image, vulns)
-
-            crit = sum(1 for v in vulns if v["severity"] == "CRITICAL")
-            high = sum(1 for v in vulns if v["severity"] == "HIGH")
-            logger.info("  %s — %d vulns (%d critical, %d high)", image, len(vulns), crit, high)
+            emitted |= series
 
     # Scan ADDITIONAL_IMAGES once, outside the per-host loop, under "additional" host label
     if ADDITIONAL_IMAGES and not _shutdown.is_set():
@@ -611,29 +622,14 @@ def run_scan() -> None:
                 if _shutdown.is_set():
                     logger.info("Shutdown requested, aborting scan loop.")
                     break
-                result = scan_image(image, additional_docker_url)
-                if result is None:
-                    push_scan_error(image, "additional", scan_ts)
+                outcome = _process_image(image, additional_docker_url, "additional", scan_ts)
+                if outcome is None:
                     failed.add((image, "additional"))
                     continue
-
-                try:
-                    vulns = dedupe_vulnerabilities(extract_vulnerabilities(result))
-                except Exception as e:
-                    logger.error("Failed to extract vulnerabilities for %s: %s", image, e)
-                    push_scan_error(image, "additional", scan_ts)
-                    failed.add((image, "additional"))
-                    continue
-
+                vulns, series = outcome
                 total_vulns += len(vulns)
                 images_scanned += 1
-
-                emitted |= push_metrics(image, vulns, scan_ts, host="additional")
-                report_to_aib(image, vulns)
-
-                crit = sum(1 for v in vulns if v["severity"] == "CRITICAL")
-                high = sum(1 for v in vulns if v["severity"] == "HIGH")
-                logger.info("  %s — %d vulns (%d critical, %d high)", image, len(vulns), crit, high)
+                emitted |= series
 
     # An interrupted scan did not see every image, so it cannot tell which ones are gone.
     if not _shutdown.is_set():
