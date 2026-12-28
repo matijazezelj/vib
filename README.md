@@ -66,6 +66,7 @@ Copy `.env.example` to `.env` and adjust:
 | `K8S_KUBECONFIG` | — | Kubeconfig path inside the scanner container; set it to also scan the images of running pods. See [docs/kubernetes.md](docs/kubernetes.md) |
 | `K8S_CONTEXT` | current context | Kubeconfig context to use |
 | `K8S_NAMESPACES` | all | Namespaces to scan, comma-separated |
+| `K8S_PLATFORM` | `linux/amd64` | Platform of the nodes, for multi-platform images (`linux/arm64` on ARM) |
 | `K8S_CLUSTER_NAME` | `kubernetes` | `host` label for the cluster's images; must differ from every Docker host name and from `additional` |
 | `BIND_ADDR` | `127.0.0.1` | Interface the Grafana/VictoriaMetrics ports bind to |
 | `AIB_BASE_URL` | — | AIB URL to feed critical/high findings into asset graph |

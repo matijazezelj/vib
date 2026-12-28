@@ -44,5 +44,5 @@ would look complete when it is not.
 When the scan of the host's copy fails and VIB retries from the registry, the SBOM names the image by digest (`repo@sha256:...`); the file name
 still uses the name of the running image.
 
-Trivy also goes to the registry by itself when the host has no copy of the image, as is common for `ADDITIONAL_IMAGES`. Either way it reads the
-`linux/amd64` variant of a multi-platform image by default, so on an ARM host that scan's SBOM and metrics describe the amd64 image.
+Trivy also goes to the registry by itself when the host has no copy of the image, as is common for `ADDITIONAL_IMAGES`. Either way VIB asks for
+the platform of the host's copy, or of the host itself. If the image has no such variant, the log says so and Trivy's default is used.

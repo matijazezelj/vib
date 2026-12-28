@@ -149,10 +149,43 @@ def _registry_ref(image: str, docker_url: str) -> Optional[str]:
         return None
 
 
-def scan_image(image: str, docker_url: str = "", remote_ref: str = "") -> Optional[dict]:
+def _platform(image: str, docker_url: str) -> str:
+    """os/arch[/variant] of the host's copy of the image, or of the host if it has none. "" if unknown."""
+    try:
+        client = _docker_client(docker_url)
+        try:
+            info = client.images.get(image).attrs
+            parts = [info.get("Os"), info.get("Architecture"), info.get("Variant")]
+        except docker.errors.ImageNotFound:
+            info = client.version()
+            parts = [info.get("Os"), info.get("Arch")]
+        return "/".join(p for p in parts if p) if parts[0] and parts[1] else ""
+    except Exception:
+        return ""
+
+
+def _run_trivy(cmd: list[str], source: list[str], platform: str) -> subprocess.CompletedProcess:
+    """Run trivy on a source. Without --platform it reads linux/amd64 from a registry, whatever the host runs.
+
+    Trivy ignores the option for images in the Docker daemon and for single-platform images.
+    """
+    def run(options: list[str]) -> subprocess.CompletedProcess:
+        return subprocess.run(cmd + options + source, capture_output=True, text=True, timeout=TRIVY_TIMEOUT + 30)
+
+    if not platform:
+        return run([])
+    result = run(["--platform", platform])
+    if result.returncode != 0 and "no child with platform" in result.stderr:
+        logger.warning("%s has no %s variant in its registry, scanning Trivy's default platform", source[-1], platform)
+        result = run([])
+    return result
+
+
+def scan_image(image: str, docker_url: str = "", remote_ref: str = "", platform: str = "") -> Optional[dict]:
     """Run trivy against an image, return parsed JSON or None on failure.
 
-    With remote_ref, that reference is scanned from its registry and no Docker daemon is used.
+    With remote_ref, that reference is scanned from its registry, for the given platform, and no
+    Docker daemon is used.
 
     Some daemons export an image with a layer blob missing, which fails every scan of it
     (exit 1, empty output); the same digest pulled from its registry scans fine.
@@ -170,18 +203,18 @@ def scan_image(image: str, docker_url: str = "", remote_ref: str = "") -> Option
         source = ["--image-src", "remote", remote_ref]
     else:
         source = (["--docker-host", docker_url] if docker_url else []) + [image]
+        platform = _platform(image, docker_url)
     cmd += ignores.trivy_args(image)
 
     logger.info("Scanning %s", image)
     try:
-        result = subprocess.run(cmd + source, capture_output=True, text=True, timeout=TRIVY_TIMEOUT + 30)
+        result = _run_trivy(cmd, source, platform)
         if not remote_ref and (result.returncode != 0 or not result.stdout):
             ref = _registry_ref(image, docker_url)
             if ref:
                 logger.warning("Trivy exited %d for %s, retrying from registry as %s: %s",
                                result.returncode, image, ref, result.stderr[:300])
-                result = subprocess.run(cmd + ["--image-src", "remote", ref],
-                                        capture_output=True, text=True, timeout=TRIVY_TIMEOUT + 30)
+                result = _run_trivy(cmd, ["--image-src", "remote", ref], platform)
         if result.returncode != 0 or not result.stdout:
             logger.warning("Trivy exited %d for %s: %s", result.returncode, image, result.stderr[:300])
             return None
@@ -550,12 +583,12 @@ def report_to_aib(image: str, vulns: list[dict]) -> None:
 # ── Main scan loop ────────────────────────────────────────────────────────────
 
 def _process_image(image: str, docker_url: str, host: str, scan_ts: float,
-                   remote_ref: str = "") -> Optional[tuple[list[dict], set]]:
+                   remote_ref: str = "", platform: str = "") -> Optional[tuple[list[dict], set]]:
     """Scan one image and report the result everywhere it goes.
 
     Returns (vulnerabilities, series written), or None if the scan or the parse failed.
     """
-    result = scan_image(image, docker_url, remote_ref) if remote_ref else scan_image(image, docker_url)
+    result = scan_image(image, docker_url, remote_ref, platform) if remote_ref else scan_image(image, docker_url)
     if result is None:
         push_scan_error(image, host, scan_ts)
         return None
@@ -626,7 +659,8 @@ def run_scan() -> None:
             if _shutdown.is_set():
                 logger.info("Shutdown requested, aborting scan loop.")
                 break
-            outcome = _process_image(image, "", K8S_CLUSTER.name, scan_ts, remote_ref=ref)
+            outcome = _process_image(image, "", K8S_CLUSTER.name, scan_ts,
+                                     remote_ref=ref, platform=K8S_CLUSTER.platform)
             if outcome is None:
                 failed.add((image, K8S_CLUSTER.name))
                 continue

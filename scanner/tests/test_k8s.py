@@ -11,7 +11,7 @@ import k8s  # noqa: E402
 import scanner  # noqa: E402
 
 A, B = "sha256:" + "a" * 64, "sha256:" + "b" * 64
-CLUSTER = k8s.Cluster("prod", "/test/kubeconfig")
+CLUSTER = k8s.Cluster("prod", "/test/kubeconfig", platform="linux/arm64")
 RUNNING = {"running": {"startedAt": "2026-12-28T00:00:00Z"}}
 DONE = {"terminated": {"exitCode": 0, "reason": "Completed"}}
 WAITING = {"waiting": {"reason": "ImagePullBackOff"}}
@@ -122,11 +122,13 @@ class LoadConfigTest(unittest.TestCase):
     def test_settings_are_read(self):
         cluster = self.load(K8S_CLUSTER_NAME="prod", K8S_CONTEXT="ctx", K8S_NAMESPACES="web, api,,web")
         self.assertEqual((cluster.name, cluster.context, cluster.namespaces), ("prod", "ctx", ("web", "api")))
-        self.assertEqual(self.load().name, "kubernetes")
+        self.assertEqual((self.load().name, self.load().platform), ("kubernetes", ""))
+        self.assertEqual(self.load(K8S_PLATFORM="linux/arm64").platform, "linux/arm64")
 
     def test_bad_settings_are_fatal(self):
         self.assertFatal("K8S_CLUSTER_NAME", K8S_CLUSTER_NAME="vm")
         self.assertFatal("K8S_CLUSTER_NAME", K8S_CLUSTER_NAME="additional")
+        self.assertFatal("K8S_PLATFORM", K8S_PLATFORM="arm64")
         self.assertFatal("K8S_NAMESPACES", K8S_NAMESPACES="web,--all")
         self.assertFatal("not a readable file", K8S_KUBECONFIG="/nonexistent/kubeconfig")
         self.assertFatal("not a readable file", K8S_KUBECONFIG=tempfile.gettempdir())
@@ -160,7 +162,8 @@ class RunScanTest(unittest.TestCase):
             trivy, post, scanned_hosts, failed = self.run_scan(
                 ([("app:1", f"app@{A}"), ("private:1", f"private@{A}")], True))
         docker_client.assert_not_called()
-        self.assertEqual(trivy.call_args_list[0].args[0][-3:], ["--image-src", "remote", f"app@{A}"])
+        self.assertEqual(trivy.call_args_list[0].args[0][-5:],
+                         ["--platform", "linux/arm64", "--image-src", "remote", f"app@{A}"])
         self.assertIn('vib_image_vulnerabilities_total{image="app:1",host="prod"} 1 ',
                       post.call_args_list[0].kwargs["data"])
         self.assertEqual(scanned_hosts, {"prod"})

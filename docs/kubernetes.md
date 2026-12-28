@@ -90,6 +90,7 @@ K8S_CLUSTER_NAME=prod
 | `K8S_KUBECONFIG` | — | Path of the kubeconfig inside the scanner container; empty turns Kubernetes scanning off |
 | `K8S_CONTEXT` | current context | Context to use |
 | `K8S_NAMESPACES` | all | Namespaces to list, comma-separated |
+| `K8S_PLATFORM` | `linux/amd64` | Platform of the nodes, as `os/arch`; set it to `linux/arm64` for ARM nodes |
 | `K8S_CLUSTER_NAME` | `kubernetes` | The cluster's `host` label; must differ from every Docker host name (`local`, `docker` or the `DOCKER_HOSTS` names) and from `additional` |
 
 The scanner refuses to start if the file, the context, a namespace name or the label is not usable. It does not contact the cluster for that check.
@@ -108,5 +109,5 @@ If the cluster, or one of `K8S_NAMESPACES`, cannot be listed, the images that we
 - **Cloud logins (EKS, GKE, AKS).** Kubeconfigs that log in with an exec plugin (`aws`, `gke-gcloud-auth-plugin`, `kubelogin`) do not work, because those programs are not in the image. The scanner stops at startup and names the plugin. Use the ServiceAccount above.
 - **Files next to the kubeconfig.** Certificates or tokens referenced by path are not mounted. `kubectl config view --minify --flatten` embeds certificates.
 - **Private registries.** `imagePullSecrets` are not read, and neither are the nodes' own registry credentials. Trivy does use a Docker config with inline `auth` entries: mount one at `/root/.docker/config.json`. Credential helpers do not work, and a config with `credsStore` makes every registry scan fail, public images included. An image that cannot be pulled shows up under failed scans.
-- **Architecture.** For a multi-arch image Trivy scans the `linux/amd64` variant, whatever the node runs. On ARM nodes that is not the running variant, and a multi-arch image without an amd64 variant fails to scan.
+- **Architecture.** VIB cannot see what the nodes run, because that needs more than `list` on pods. For a multi-platform image it scans the variant in `K8S_PLATFORM`, or the default variant, with a warning, if the image does not have that one. In a cluster that mixes architectures, some images are therefore scanned for the wrong one.
 - **One cluster** per scanner.

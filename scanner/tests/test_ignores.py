@@ -125,6 +125,7 @@ class IgnoresTest(unittest.TestCase):
             return BROKEN if len(seen) == 1 else OK
 
         with mock.patch.object(scanner.subprocess, "run", side_effect=run), \
+             mock.patch.object(scanner, "_platform", return_value=""), \
              mock.patch.object(scanner, "_registry_ref", return_value=f"app@{SHA}"):
             self.assertEqual(scanner.scan_image("app:1", "tcp://vm:2375"), {"Results": []})
         self.assertEqual(seen, [("app:1", "CVE-1\n"), (f"app@{SHA}", "CVE-1\n")])
