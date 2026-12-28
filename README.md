@@ -58,6 +58,8 @@ Copy `.env.example` to `.env` and adjust:
 | `IGNORE_UNFIXED` | `false` | Only report CVEs that have a fix available |
 | `TRIVY_TIMEOUT` | `300` | Trivy timeout per image (seconds) |
 | `ADDITIONAL_IMAGES` | — | Extra images to scan beyond running containers |
+| `SBOM_FORMAT` | — (off) | Write an SBOM per host and image after each scan: `cyclonedx` or `spdx-json`. See [docs/sbom.md](docs/sbom.md) |
+| `SBOM_VOLUME` | `vib-sboms` | Named volume or host directory (`./sboms`) that receives the SBOMs |
 | `DOCKER_HOST` | — | Single remote Docker daemon (`tcp://host:port`); leave unset for local socket |
 | `DOCKER_HOSTS` | — | Multiple daemons as `name=url` pairs, comma-separated; takes priority over `DOCKER_HOST` |
 | `BIND_ADDR` | `127.0.0.1` | Interface the Grafana/VictoriaMetrics ports bind to |
