@@ -11,10 +11,20 @@ All notable changes to VIB are documented here.
   `host` label (`K8S_CLUSTER_NAME`). Needs only `list` on pods. EKS/GKE exec-plugin kubeconfigs and `imagePullSecrets` are not supported. See
   `docs/kubernetes.md`.
 - The scanner image now contains `kubectl` 1.37.4 (about 58 MB), checked against pinned sha256 sums. It is bumped by hand, like Trivy.
+- Slack or Teams message for new critical CVEs: set `ALERT_WEBHOOK_URL` and `ALERT_WEBHOOK_TYPE` (`slack` or `teams`). One message per scan, grouped
+  by image, with fixed versions. The first scan is a baseline and sends nothing. Off by default.
+- Ignore lists: `.trivyignore` files in `ignores/` hide accepted CVEs for every image, one repository or one tag, with optional `exp:YYYY-MM-DD`
+  expiry. The log says how many entries apply to each image, and warns about expired or unreadable lines and files that match no image. See
+  `ignores/README.md`. `.trivyignore.yaml` is not supported.
+- SBOM export: set `SBOM_FORMAT` to `cyclonedx` or `spdx-json` to write one SBOM per host and image after each successful scan, into the `vib-sboms`
+  volume or a host directory (`SBOM_VOLUME`). It lists every package whatever the severity filter, and needs no second scan. Off by default.
 
 ### Changed
 - `GRAFANA_TAG` and `VICTORIAMETRICS_TAG` are replaced by `GRAFANA_IMAGE` and `VICTORIAMETRICS_IMAGE`, which take a full image reference. The old
   names are now ignored: remove them from an existing `.env`. Dependabot cannot update an image whose tag alone is a variable.
+
+### Fixed
+- The alerting docs suggested a remote_write to VictoriaMetrics for Alertmanager, which does not raise alerts. They now point to vmalert.
 
 ## [0.2.0] — 2026-12-06
 

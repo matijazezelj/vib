@@ -171,6 +171,13 @@ class RunScanTest(unittest.TestCase):
         self.assertEqual(self.run_scan(([], False))[2], set())
         self.assertEqual(self.run_scan(([("app:1", f"app@{A}")], False))[2], set())
 
+    def test_unlisted_cluster_does_not_make_ignore_files_look_unused(self):
+        for complete in (True, False):
+            with mock.patch.object(scanner, "_parse_docker_hosts", return_value=[]), \
+                 mock.patch.object(scanner.ignores, "report_files") as report:
+                self.run_scan(([], complete))
+            report.assert_called_once_with(all_hosts_scanned=complete)
+
 
 if __name__ == "__main__":
     unittest.main()

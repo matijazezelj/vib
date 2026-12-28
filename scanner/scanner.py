@@ -19,7 +19,10 @@ import docker
 import requests
 import schedule
 
+import alerts
+import ignores
 import k8s
+import sbom
 
 logging.basicConfig(
     level=logging.INFO,
@@ -66,9 +69,13 @@ if TRIVY_TIMEOUT <= 0:
     logger.error("FATAL: TRIVY_TIMEOUT must be greater than 0, got %r", TRIVY_TIMEOUT)
     sys.exit(1)
 IGNORE_UNFIXED = os.environ.get("IGNORE_UNFIXED", "false").lower() == "true"
+ignores.check_config()
 
 AIB_BASE_URL = os.environ.get("AIB_BASE_URL", "").rstrip("/")
 AIB_API_TOKEN = os.environ.get("AIB_API_TOKEN", "")
+
+CRITICAL_ALERTS = alerts.from_env(SEVERITIES)
+sbom.configure()
 
 # Single remote host (backwards-compat). Prefer DOCKER_HOSTS for multi-host.
 DOCKER_HOST = os.environ.get("DOCKER_HOST", "")
@@ -163,6 +170,7 @@ def scan_image(image: str, docker_url: str = "", remote_ref: str = "") -> Option
         source = ["--image-src", "remote", remote_ref]
     else:
         source = (["--docker-host", docker_url] if docker_url else []) + [image]
+    cmd += ignores.trivy_args(image)
 
     logger.info("Scanning %s", image)
     try:
@@ -561,6 +569,8 @@ def _process_image(image: str, docker_url: str, host: str, scan_ts: float,
 
     emitted = push_metrics(image, vulns, scan_ts, host=host)
     report_to_aib(image, vulns)
+    CRITICAL_ALERTS.record(image, host, vulns)
+    sbom.export(image, host, result)
 
     crit = sum(1 for v in vulns if v["severity"] == "CRITICAL")
     high = sum(1 for v in vulns if v["severity"] == "HIGH")
@@ -570,6 +580,7 @@ def _process_image(image: str, docker_url: str, host: str, scan_ts: float,
 
 def run_scan() -> None:
     logger.info("─── Starting vulnerability scan ───")
+    CRITICAL_ALERTS.begin(VICTORIAMETRICS_URL)
     scan_ts = time.time()
     hosts = _parse_docker_hosts()
 
@@ -665,8 +676,11 @@ def run_scan() -> None:
     # An interrupted scan did not see every image, so it cannot tell which ones are gone.
     if not _shutdown.is_set():
         zero_stale_series(emitted, scanned_hosts, failed, scan_ts)
+        expected = {name for name, _ in hosts} | ({K8S_CLUSTER.name} if K8S_CLUSTER else set())
+        ignores.report_files(all_hosts_scanned=expected <= scanned_hosts)
 
     push_scan_summary(images_scanned, total_vulns, scan_ts)
+    CRITICAL_ALERTS.finish()
     logger.info("─── Scan complete: %d images across %d host(s), %d vulnerabilities ───",
                 images_scanned, len(scanned_hosts), total_vulns)
 

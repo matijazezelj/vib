@@ -56,12 +56,49 @@ VIB does not resolve its findings to AIB asset nodes, so this reporting path alo
 
 ## Alerting
 
-VIB doesn't ship its own alertmanager, but since metrics are in VictoriaMetrics (Prometheus-compatible), you can wire it to any existing alerting stack:
+### Slack or Teams message for new critical CVEs
 
-- **Prometheus Alertmanager**: point a remote_write to VictoriaMetrics, or scrape VictoriaMetrics `/api/v1/export/prometheus`
-- **Grafana Alerting**: create alert rules directly on the Grafana panels — Grafana reads from the provisioned VictoriaMetrics datasource
+VIB can post one message after each scan that finds new critical CVEs. It is off until you set both of these in `.env`:
 
-Example Grafana alert for new critical CVEs:
+```env
+ALERT_WEBHOOK_URL=https://hooks.slack.com/services/...
+ALERT_WEBHOOK_TYPE=slack        # or: teams
 ```
-ALERT: vib_vulnerabilities_total{severity="CRITICAL"} > 0
+
+The scanner refuses to start if the URL is not a full `http(s)://` URL, if the type is missing or unknown, or if `SEVERITY_FILTER` leaves out `CRITICAL`. The URL is a secret, since anyone who has it can post to the channel. VIB never writes it to the log.
+
+**Slack:** create a Slack app, turn on *Incoming Webhooks*, add one for the channel and copy its URL ([Slack docs](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/)).
+
+**Teams:** in the channel's *Workflows* menu, pick the template *Send webhook alerts to a channel*, save it and copy the webhook URL ([Microsoft docs](https://learn.microsoft.com/en-us/microsoftteams/platform/webhooks-and-connectors/how-to/add-incoming-webhook)). The trigger must accept calls from *Anyone*, because VIB does not send a sign-in token. The old Office 365 connector webhooks were retired in May 2026.
+
+#### What counts as new
+
+A finding is a critical CVE in one package of one image on one host. It is new if it was not active in VictoriaMetrics when the scan started.
+
+- The first scan ever is a baseline and sends nothing. If earlier scans ran and found no criticals, the first critical is reported.
+- An image VIB has not scanned before is reported with all its criticals. So is an image that was gone during the previous scan and is back, for example a job that only runs sometimes.
+- An image whose last scan failed is compared with its last good scan.
+- A fix becoming available for a known CVE is not new. A CVE raised to critical is.
+- If VictoriaMetrics cannot be read at the start of a scan, that scan sends nothing and logs a warning. Its findings then count as known, so check the dashboard.
+- State lives in VictoriaMetrics. Keep `VICTORIAMETRICS_RETENTION` longer than `SCAN_INTERVAL_HOURS`, or every scan is a baseline.
+
+#### The message
+
+Findings are grouped by image, with the fixed version where Trivy knows one. A long list is cut to fit one message (4,000 characters for Slack, 24 KB for Teams, whose limit is about 28 KB) and ends with the number of findings left out.
+
+#### When delivery fails
+
+VIB waits up to 10 seconds, and retries once on a connection error, HTTP 429 or HTTP 5xx. After that it logs `Failed to send the critical CVE alert` with the reason and goes on. The message is not sent again by later scans. A Teams workflow accepts the request before it posts, so a failure inside the workflow shows only in its run history.
+
+### Other alerting tools
+
+The metrics are in VictoriaMetrics (Prometheus-compatible), so other tools can alert on them:
+
+- **Grafana Alerting:** create a rule on the provisioned VictoriaMetrics datasource.
+- **Prometheus Alertmanager:** run [vmalert](https://docs.victoriametrics.com/victoriametrics/vmalert/) against VictoriaMetrics and point it at your Alertmanager.
+
+Example expression, true while any image has a critical CVE. The window must be longer than `SCAN_INTERVAL_HOURS`, because the scanner writes one sample per scan:
+
+```
+sum(last_over_time(vib_vulnerabilities_total{severity="CRITICAL"}[8h])) > 0
 ```

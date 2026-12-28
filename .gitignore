@@ -7,3 +7,7 @@ trivy-cache/
 
 # Holds a cluster token (docs/kubernetes.md)
 vib-kubeconfig
+# Ignore lists belong to each install
+ignores/*
+!ignores/README.md
+sboms/
