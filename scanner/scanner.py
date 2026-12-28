@@ -20,6 +20,8 @@ import requests
 import schedule
 
 import alerts
+import ignores
+import sbom
 
 logging.basicConfig(
     level=logging.INFO,
@@ -66,11 +68,13 @@ if TRIVY_TIMEOUT <= 0:
     logger.error("FATAL: TRIVY_TIMEOUT must be greater than 0, got %r", TRIVY_TIMEOUT)
     sys.exit(1)
 IGNORE_UNFIXED = os.environ.get("IGNORE_UNFIXED", "false").lower() == "true"
+ignores.check_config()
 
 AIB_BASE_URL = os.environ.get("AIB_BASE_URL", "").rstrip("/")
 AIB_API_TOKEN = os.environ.get("AIB_API_TOKEN", "")
 
 CRITICAL_ALERTS = alerts.from_env(SEVERITIES)
+sbom.configure()
 
 # Single remote host (backwards-compat). Prefer DOCKER_HOSTS for multi-host.
 DOCKER_HOST = os.environ.get("DOCKER_HOST", "")
@@ -156,6 +160,7 @@ def scan_image(image: str, docker_url: str = "") -> Optional[dict]:
     ]
     if IGNORE_UNFIXED:
         cmd.append("--ignore-unfixed")
+    cmd += ignores.trivy_args(image)
     host = ["--docker-host", docker_url] if docker_url else []
 
     logger.info("Scanning %s", image)
@@ -555,6 +560,7 @@ def _process_image(image: str, docker_url: str, host: str, scan_ts: float) -> Op
     emitted = push_metrics(image, vulns, scan_ts, host=host)
     report_to_aib(image, vulns)
     CRITICAL_ALERTS.record(image, host, vulns)
+    sbom.export(image, host, result)
 
     crit = sum(1 for v in vulns if v["severity"] == "CRITICAL")
     high = sum(1 for v in vulns if v["severity"] == "HIGH")
@@ -640,6 +646,7 @@ def run_scan() -> None:
     # An interrupted scan did not see every image, so it cannot tell which ones are gone.
     if not _shutdown.is_set():
         zero_stale_series(emitted, scanned_hosts, failed, scan_ts)
+        ignores.report_files(all_hosts_scanned={name for name, _ in hosts} <= scanned_hosts)
 
     push_scan_summary(images_scanned, total_vulns, scan_ts)
     CRITICAL_ALERTS.finish()

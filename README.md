@@ -56,8 +56,11 @@ Copy `.env.example` to `.env` and adjust:
 | `SCAN_ON_STARTUP` | `true` | Run a scan immediately on start |
 | `SEVERITY_FILTER` | all | Severities to report (`CRITICAL,HIGH,MEDIUM,LOW,UNKNOWN`) |
 | `IGNORE_UNFIXED` | `false` | Only report CVEs that have a fix available |
+| `IGNORE_DIR` | `/ignores` (set in `docker-compose.yml`) | Directory inside the scanner container with [ignore lists](#ignoring-cves); unset turns them off |
 | `TRIVY_TIMEOUT` | `300` | Trivy timeout per image (seconds) |
 | `ADDITIONAL_IMAGES` | — | Extra images to scan beyond running containers |
+| `SBOM_FORMAT` | — (off) | Write an SBOM per host and image after each scan: `cyclonedx` or `spdx-json`. See [docs/sbom.md](docs/sbom.md) |
+| `SBOM_VOLUME` | `vib-sboms` | Named volume or host directory (`./sboms`) that receives the SBOMs |
 | `DOCKER_HOST` | — | Single remote Docker daemon (`tcp://host:port`); leave unset for local socket |
 | `DOCKER_HOSTS` | — | Multiple daemons as `name=url` pairs, comma-separated; takes priority over `DOCKER_HOST` |
 | `BIND_ADDR` | `127.0.0.1` | Interface the Grafana/VictoriaMetrics ports bind to |
@@ -67,6 +70,20 @@ Copy `.env.example` to `.env` and adjust:
 | `ALERT_WEBHOOK_TYPE` | — | `slack` or `teams`; required when `ALERT_WEBHOOK_URL` is set |
 | `GRAFANA_IMAGE` | pinned in `docker-compose.yml` | Full Grafana image reference (`grafana/grafana:<tag>`) |
 | `VICTORIAMETRICS_IMAGE` | pinned in `docker-compose.yml` | Full VictoriaMetrics image reference (`victoriametrics/victoria-metrics:<tag>`) |
+
+---
+
+## Ignoring CVEs
+
+Put `.trivyignore` files in `ignores/` to stop reporting CVEs you have accepted, with an optional expiry date:
+
+| File in `ignores/` | Applies to |
+|------|------------|
+| `.trivyignore` | every image |
+| `nginx.trivyignore` | every tag of `nginx` |
+| `nginx@1.25.trivyignore` | only `nginx:1.25` |
+
+They take effect on the next scan, no restart needed. See [ignores/README.md](ignores/README.md) for registries, ports, digests and the file format.
 
 ---
 

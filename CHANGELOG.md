@@ -9,6 +9,11 @@ All notable changes to VIB are documented here.
   Trivy is still bumped by hand.
 - Slack or Teams message for new critical CVEs: set `ALERT_WEBHOOK_URL` and `ALERT_WEBHOOK_TYPE` (`slack` or `teams`). One message per scan, grouped
   by image, with fixed versions. The first scan is a baseline and sends nothing. Off by default.
+- Ignore lists: `.trivyignore` files in `ignores/` hide accepted CVEs for every image, one repository or one tag, with optional `exp:YYYY-MM-DD`
+  expiry. The log says how many entries apply to each image, and warns about expired or unreadable lines and files that match no image. See
+  `ignores/README.md`. `.trivyignore.yaml` is not supported.
+- SBOM export: set `SBOM_FORMAT` to `cyclonedx` or `spdx-json` to write one SBOM per host and image after each successful scan, into the `vib-sboms`
+  volume or a host directory (`SBOM_VOLUME`). It lists every package whatever the severity filter, and needs no second scan. Off by default.
 
 ### Changed
 - `GRAFANA_TAG` and `VICTORIAMETRICS_TAG` are replaced by `GRAFANA_IMAGE` and `VICTORIAMETRICS_IMAGE`, which take a full image reference. The old
