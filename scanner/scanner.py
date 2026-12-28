@@ -19,6 +19,7 @@ import docker
 import requests
 import schedule
 
+import alerts
 import ignores
 import sbom
 
@@ -72,6 +73,7 @@ ignores.check_config()
 AIB_BASE_URL = os.environ.get("AIB_BASE_URL", "").rstrip("/")
 AIB_API_TOKEN = os.environ.get("AIB_API_TOKEN", "")
 
+CRITICAL_ALERTS = alerts.from_env(SEVERITIES)
 sbom.configure()
 
 # Single remote host (backwards-compat). Prefer DOCKER_HOSTS for multi-host.
@@ -557,6 +559,7 @@ def _process_image(image: str, docker_url: str, host: str, scan_ts: float) -> Op
 
     emitted = push_metrics(image, vulns, scan_ts, host=host)
     report_to_aib(image, vulns)
+    CRITICAL_ALERTS.record(image, host, vulns)
     sbom.export(image, host, result)
 
     crit = sum(1 for v in vulns if v["severity"] == "CRITICAL")
@@ -567,6 +570,7 @@ def _process_image(image: str, docker_url: str, host: str, scan_ts: float) -> Op
 
 def run_scan() -> None:
     logger.info("─── Starting vulnerability scan ───")
+    CRITICAL_ALERTS.begin(VICTORIAMETRICS_URL)
     scan_ts = time.time()
     hosts = _parse_docker_hosts()
 
@@ -645,6 +649,7 @@ def run_scan() -> None:
         ignores.report_files(all_hosts_scanned={name for name, _ in hosts} <= scanned_hosts)
 
     push_scan_summary(images_scanned, total_vulns, scan_ts)
+    CRITICAL_ALERTS.finish()
     logger.info("─── Scan complete: %d images across %d host(s), %d vulnerabilities ───",
                 images_scanned, len(scanned_hosts), total_vulns)
 

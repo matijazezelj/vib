@@ -7,6 +7,8 @@ All notable changes to VIB are documented here.
 ### Added
 - Dependabot version updates for GitHub Actions, Python packages, the scanner base image and the Compose images: weekly, with a 7-day cooldown.
   Trivy is still bumped by hand.
+- Slack or Teams message for new critical CVEs: set `ALERT_WEBHOOK_URL` and `ALERT_WEBHOOK_TYPE` (`slack` or `teams`). One message per scan, grouped
+  by image, with fixed versions. The first scan is a baseline and sends nothing. Off by default.
 - Ignore lists: `.trivyignore` files in `ignores/` hide accepted CVEs for every image, one repository or one tag, with optional `exp:YYYY-MM-DD`
   expiry. The log says how many entries apply to each image, and warns about expired or unreadable lines and files that match no image. See
   `ignores/README.md`. `.trivyignore.yaml` is not supported.
@@ -16,6 +18,9 @@ All notable changes to VIB are documented here.
 ### Changed
 - `GRAFANA_TAG` and `VICTORIAMETRICS_TAG` are replaced by `GRAFANA_IMAGE` and `VICTORIAMETRICS_IMAGE`, which take a full image reference. The old
   names are now ignored: remove them from an existing `.env`. Dependabot cannot update an image whose tag alone is a variable.
+
+### Fixed
+- The alerting docs suggested a remote_write to VictoriaMetrics for Alertmanager, which does not raise alerts. They now point to vmalert.
 
 ## [0.2.0] — 2026-12-06
 
