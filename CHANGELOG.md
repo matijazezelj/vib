@@ -7,6 +7,9 @@ All notable changes to VIB are documented here.
 ### Added
 - Dependabot version updates for GitHub Actions, Python packages, the scanner base image and the Compose images: weekly, with a 7-day cooldown.
   Trivy is still bumped by hand.
+- Ignore lists: `.trivyignore` files in `ignores/` hide accepted CVEs for every image, one repository or one tag, with optional `exp:YYYY-MM-DD`
+  expiry. The log says how many entries apply to each image, and warns about expired or unreadable lines and files that match no image. See
+  `ignores/README.md`. `.trivyignore.yaml` is not supported.
 
 ### Changed
 - `GRAFANA_TAG` and `VICTORIAMETRICS_TAG` are replaced by `GRAFANA_IMAGE` and `VICTORIAMETRICS_IMAGE`, which take a full image reference. The old
