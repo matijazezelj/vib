@@ -20,6 +20,7 @@ import requests
 import schedule
 
 import ignores
+import sbom
 
 logging.basicConfig(
     level=logging.INFO,
@@ -70,6 +71,8 @@ ignores.check_config()
 
 AIB_BASE_URL = os.environ.get("AIB_BASE_URL", "").rstrip("/")
 AIB_API_TOKEN = os.environ.get("AIB_API_TOKEN", "")
+
+sbom.configure()
 
 # Single remote host (backwards-compat). Prefer DOCKER_HOSTS for multi-host.
 DOCKER_HOST = os.environ.get("DOCKER_HOST", "")
@@ -554,6 +557,7 @@ def _process_image(image: str, docker_url: str, host: str, scan_ts: float) -> Op
 
     emitted = push_metrics(image, vulns, scan_ts, host=host)
     report_to_aib(image, vulns)
+    sbom.export(image, host, result)
 
     crit = sum(1 for v in vulns if v["severity"] == "CRITICAL")
     high = sum(1 for v in vulns if v["severity"] == "HIGH")

@@ -7,3 +7,4 @@ trivy-cache/
 # Ignore lists belong to each install
 ignores/*
 !ignores/README.md
+sboms/

@@ -12,6 +12,8 @@ services:
       - vib-trivy-cache:/root/.cache/trivy
       # Per-image ignore lists, see ignores/README.md. Keep the short syntax: it creates a missing directory.
       - ./ignores:/ignores:ro
+      # Stays empty unless SBOM_FORMAT is set.
+      - ${SBOM_VOLUME:-vib-sboms}:/sboms
     environment:
       - VICTORIAMETRICS_URL=${VICTORIAMETRICS_URL:-http://vib-victoriametrics:8428}
       - SCAN_INTERVAL_HOURS=${SCAN_INTERVAL_HOURS:-6}
@@ -21,6 +23,7 @@ services:
       - IGNORE_DIR=/ignores
       - TRIVY_TIMEOUT=${TRIVY_TIMEOUT:-300}
       - ADDITIONAL_IMAGES=${ADDITIONAL_IMAGES:-}
+      - SBOM_FORMAT=${SBOM_FORMAT:-}
       - AIB_BASE_URL=${AIB_BASE_URL:-}
       - AIB_API_TOKEN=${AIB_API_TOKEN:-}
       - DOCKER_HOST=${DOCKER_HOST:-}
@@ -74,3 +77,4 @@ volumes:
   vib-victoriametrics-data:
   vib-grafana-data:
   vib-trivy-cache:
+  vib-sboms:

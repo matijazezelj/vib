@@ -11,6 +11,7 @@ export COMPOSE_PROJECT_NAME=vib-smoke
 export GRAFANA_ADMIN_PASSWORD=smoke-test BIND_ADDR=127.0.0.1
 export VICTORIAMETRICS_PORT=18429 GRAFANA_PORT=13001
 export ADDITIONAL_IMAGES="$IMAGE" SCAN_ON_STARTUP=false
+export SBOM_FORMAT=cyclonedx SBOM_VOLUME=vib-sboms
 VM="http://127.0.0.1:$VICTORIAMETRICS_PORT"
 GRAFANA="http://127.0.0.1:$GRAFANA_PORT"
 
@@ -86,5 +87,8 @@ if [ "$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' vib-scanner)" !
   echo "The scanner container is not staying up" >&2
   exit 1
 fi
+
+echo "Checking the SBOM"
+docker exec vib-scanner sh -c 'grep -q "pkg:apk/alpine/busybox" /sboms/additional--*.cdx.json'
 
 echo "Smoke test passed"
