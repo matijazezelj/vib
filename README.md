@@ -63,6 +63,10 @@ Copy `.env.example` to `.env` and adjust:
 | `SBOM_VOLUME` | `vib-sboms` | Named volume or host directory (`./sboms`) that receives the SBOMs |
 | `DOCKER_HOST` | — | Single remote Docker daemon (`tcp://host:port`); leave unset for local socket |
 | `DOCKER_HOSTS` | — | Multiple daemons as `name=url` pairs, comma-separated; takes priority over `DOCKER_HOST` |
+| `K8S_KUBECONFIG` | — | Kubeconfig path inside the scanner container; set it to also scan the images of running pods. See [docs/kubernetes.md](docs/kubernetes.md) |
+| `K8S_CONTEXT` | current context | Kubeconfig context to use |
+| `K8S_NAMESPACES` | all | Namespaces to scan, comma-separated |
+| `K8S_CLUSTER_NAME` | `kubernetes` | `host` label for the cluster's images; must differ from every Docker host name and from `additional` |
 | `BIND_ADDR` | `127.0.0.1` | Interface the Grafana/VictoriaMetrics ports bind to |
 | `AIB_BASE_URL` | — | AIB URL to feed critical/high findings into asset graph |
 | `AIB_API_TOKEN` | — | AIB API token |
@@ -115,6 +119,12 @@ make build       # rebuild scanner image
 make test        # run the scanner unit tests
 make clean       # stop and delete all volumes (destroys data)
 ```
+
+---
+
+## Kubernetes
+
+VIB can also scan the images of running pods, using a read-only kubeconfig you mount into the scanner. See [docs/kubernetes.md](docs/kubernetes.md) for the ServiceAccount it needs and what does not work.
 
 ---
 

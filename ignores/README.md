@@ -41,4 +41,5 @@ Trivy's YAML format (`.trivyignore.yaml`) is not supported.
 
 An ignored CVE leaves the dashboard the way a fixed one does, and is not sent to AIB. The scanner log (`make logs`) says how many
 entries apply to each image and which files they came from. After each complete scan it also warns about lines it skipped, expired
-entries, files it does not read, and files that match no scanned image (only when every Docker host returned images).
+entries, files it does not read, and files that match no scanned image (only when every Docker host returned images and the Kubernetes
+cluster, if there is one, could be listed).

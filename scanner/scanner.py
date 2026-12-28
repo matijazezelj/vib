@@ -21,6 +21,7 @@ import schedule
 
 import alerts
 import ignores
+import k8s
 import sbom
 
 logging.basicConfig(
@@ -128,6 +129,9 @@ def _parse_docker_hosts() -> list[tuple[str, str]]:
     return [("local", "")]
 
 
+K8S_CLUSTER = k8s.load_config(_parse_docker_hosts)
+
+
 # ── Docker client helper ──────────────────────────────────────────────────────
 
 def _docker_client(docker_url: str) -> docker.DockerClient:
@@ -145,8 +149,10 @@ def _registry_ref(image: str, docker_url: str) -> Optional[str]:
         return None
 
 
-def scan_image(image: str, docker_url: str = "") -> Optional[dict]:
+def scan_image(image: str, docker_url: str = "", remote_ref: str = "") -> Optional[dict]:
     """Run trivy against an image, return parsed JSON or None on failure.
+
+    With remote_ref, that reference is scanned from its registry and no Docker daemon is used.
 
     Some daemons export an image with a layer blob missing, which fails every scan of it
     (exit 1, empty output); the same digest pulled from its registry scans fine.
@@ -160,13 +166,16 @@ def scan_image(image: str, docker_url: str = "") -> Optional[dict]:
     ]
     if IGNORE_UNFIXED:
         cmd.append("--ignore-unfixed")
+    if remote_ref:
+        source = ["--image-src", "remote", remote_ref]
+    else:
+        source = (["--docker-host", docker_url] if docker_url else []) + [image]
     cmd += ignores.trivy_args(image)
-    host = ["--docker-host", docker_url] if docker_url else []
 
     logger.info("Scanning %s", image)
     try:
-        result = subprocess.run(cmd + host + [image], capture_output=True, text=True, timeout=TRIVY_TIMEOUT + 30)
-        if result.returncode != 0 or not result.stdout:
+        result = subprocess.run(cmd + source, capture_output=True, text=True, timeout=TRIVY_TIMEOUT + 30)
+        if not remote_ref and (result.returncode != 0 or not result.stdout):
             ref = _registry_ref(image, docker_url)
             if ref:
                 logger.warning("Trivy exited %d for %s, retrying from registry as %s: %s",
@@ -540,12 +549,13 @@ def report_to_aib(image: str, vulns: list[dict]) -> None:
 
 # ── Main scan loop ────────────────────────────────────────────────────────────
 
-def _process_image(image: str, docker_url: str, host: str, scan_ts: float) -> Optional[tuple[list[dict], set]]:
+def _process_image(image: str, docker_url: str, host: str, scan_ts: float,
+                   remote_ref: str = "") -> Optional[tuple[list[dict], set]]:
     """Scan one image and report the result everywhere it goes.
 
     Returns (vulnerabilities, series written), or None if the scan or the parse failed.
     """
-    result = scan_image(image, docker_url)
+    result = scan_image(image, docker_url, remote_ref) if remote_ref else scan_image(image, docker_url)
     if result is None:
         push_scan_error(image, host, scan_ts)
         return None
@@ -605,6 +615,26 @@ def run_scan() -> None:
             images_scanned += 1
             emitted |= series
 
+    if K8S_CLUSTER and not _shutdown.is_set():
+        logger.info("── Host: %s (kubernetes) ──", K8S_CLUSTER.name)
+        pod_images, complete = k8s.discover_images(K8S_CLUSTER)
+        # Unlike Docker discovery, this tells "no pods" from "could not list them", so an empty
+        # cluster counts as scanned and its old series are zeroed.
+        if complete:
+            scanned_hosts.add(K8S_CLUSTER.name)
+        for image, ref in pod_images:
+            if _shutdown.is_set():
+                logger.info("Shutdown requested, aborting scan loop.")
+                break
+            outcome = _process_image(image, "", K8S_CLUSTER.name, scan_ts, remote_ref=ref)
+            if outcome is None:
+                failed.add((image, K8S_CLUSTER.name))
+                continue
+            vulns, series = outcome
+            total_vulns += len(vulns)
+            images_scanned += 1
+            emitted |= series
+
     # Scan ADDITIONAL_IMAGES once, outside the per-host loop, under "additional" host label
     if ADDITIONAL_IMAGES and not _shutdown.is_set():
         # Pick a docker_url for ADDITIONAL_IMAGES: prefer local socket, fall back to first remote
@@ -646,7 +676,8 @@ def run_scan() -> None:
     # An interrupted scan did not see every image, so it cannot tell which ones are gone.
     if not _shutdown.is_set():
         zero_stale_series(emitted, scanned_hosts, failed, scan_ts)
-        ignores.report_files(all_hosts_scanned={name for name, _ in hosts} <= scanned_hosts)
+        expected = {name for name, _ in hosts} | ({K8S_CLUSTER.name} if K8S_CLUSTER else set())
+        ignores.report_files(all_hosts_scanned=expected <= scanned_hosts)
 
     push_scan_summary(images_scanned, total_vulns, scan_ts)
     CRITICAL_ALERTS.finish()

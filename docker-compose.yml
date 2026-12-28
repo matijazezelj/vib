@@ -10,6 +10,8 @@ services:
       # `:ro` makes the socket file read-only, NOT the API behind it: this is still root on the host.
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - vib-trivy-cache:/root/.cache/trivy
+      # Uncomment to scan Kubernetes pods, with K8S_KUBECONFIG=/etc/vib/kubeconfig (docs/kubernetes.md).
+      # - ./vib-kubeconfig:/etc/vib/kubeconfig:ro
       # Per-image ignore lists, see ignores/README.md. Keep the short syntax: it creates a missing directory.
       - ./ignores:/ignores:ro
       # Stays empty unless SBOM_FORMAT is set.
@@ -30,6 +32,10 @@ services:
       - ALERT_WEBHOOK_TYPE=${ALERT_WEBHOOK_TYPE:-}
       - DOCKER_HOST=${DOCKER_HOST:-}
       - DOCKER_HOSTS=${DOCKER_HOSTS:-}
+      - K8S_KUBECONFIG=${K8S_KUBECONFIG:-}
+      - K8S_CONTEXT=${K8S_CONTEXT:-}
+      - K8S_NAMESPACES=${K8S_NAMESPACES:-}
+      - K8S_CLUSTER_NAME=${K8S_CLUSTER_NAME:-kubernetes}
     networks:
       - vib
     depends_on:

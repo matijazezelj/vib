@@ -1,7 +1,7 @@
 # Weekly version updates. A release must be 7 days old before it is proposed, so a broken or
 # compromised one has time to be caught upstream. Cooldown does not delay security updates.
 #
-# Not covered: TRIVY_VERSION and its sha256 sums in scanner/Dockerfile. Bump those by hand.
+# Not covered: TRIVY_VERSION, KUBECTL_VERSION and their sha256 sums in scanner/Dockerfile. Bump those by hand.
 version: 2
 updates:
   - package-ecosystem: github-actions

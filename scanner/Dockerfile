@@ -21,6 +21,21 @@ RUN case "${TARGETARCH:-amd64}" in \
     rm /tmp/trivy.tar.gz && \
     trivy --version
 
+# Lists pods when K8S_KUBECONFIG is set. The sums are pinned for KUBECTL_VERSION like Trivy's, from
+# https://dl.k8s.io/release/v<version>/bin/linux/<arch>/kubectl.sha256
+ARG KUBECTL_VERSION=1.37.4
+RUN case "${TARGETARCH:-amd64}" in \
+        amd64) sha=dbb78632a3ce9f64c5dbe98bf4200d3063ef67f806745cdf95caf0e1497f4ca8 ;; \
+        arm64) sha=266da77a984d697e61062c7e37ddfee81b95804913ea7e564a9188a04784d871 ;; \
+        arm)   sha=876919e30c3cbce2fd3e9541c27601374c5c36579b242ab8ac3b8672e1e2a7b0 ;; \
+        *) echo "Unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac && \
+    curl -sfL -o /usr/local/bin/kubectl \
+        "https://dl.k8s.io/release/v${KUBECTL_VERSION}/bin/linux/${TARGETARCH:-amd64}/kubectl" && \
+    echo "${sha}  /usr/local/bin/kubectl" | sha256sum -c - && \
+    chmod +x /usr/local/bin/kubectl && \
+    kubectl version --client
+
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
