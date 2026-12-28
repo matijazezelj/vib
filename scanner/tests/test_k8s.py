@@ -115,8 +115,8 @@ class LoadConfigTest(unittest.TestCase):
         self.assertNotIn("s3cret", logs.output[0])
 
     def test_off_by_default(self):
-        with mock.patch.object(k8s.subprocess, "run") as run:
-            self.assertIsNone(self.load(K8S_KUBECONFIG=""))
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(k8s.subprocess, "run") as run:
+            self.assertIsNone(k8s.load_config(lambda: self.fail("Docker hosts parsed")))
         run.assert_not_called()
 
     def test_settings_are_read(self):

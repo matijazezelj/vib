@@ -107,6 +107,6 @@ If the cluster, or one of `K8S_NAMESPACES`, cannot be listed, the images that we
 
 - **Cloud logins (EKS, GKE, AKS).** Kubeconfigs that log in with an exec plugin (`aws`, `gke-gcloud-auth-plugin`, `kubelogin`) do not work, because those programs are not in the image. The scanner stops at startup and names the plugin. Use the ServiceAccount above.
 - **Files next to the kubeconfig.** Certificates or tokens referenced by path are not mounted. `kubectl config view --minify --flatten` embeds certificates.
-- **Private registries.** `imagePullSecrets` are not read, and neither are the nodes' own registry credentials. Trivy does use a Docker config with inline `auth` entries: mount one at `/root/.docker/config.json`. Credential helpers (`credHelpers`, `credsStore`) do not work. An image that cannot be pulled shows up under failed scans.
-- **Architecture.** For a multi-arch image Trivy scans the `linux/amd64` variant, whatever the node runs. On ARM nodes that is not the running variant, and an image without an amd64 variant fails to scan.
+- **Private registries.** `imagePullSecrets` are not read, and neither are the nodes' own registry credentials. Trivy does use a Docker config with inline `auth` entries: mount one at `/root/.docker/config.json`. Credential helpers do not work, and a config with `credsStore` makes every registry scan fail, public images included. An image that cannot be pulled shows up under failed scans.
+- **Architecture.** For a multi-arch image Trivy scans the `linux/amd64` variant, whatever the node runs. On ARM nodes that is not the running variant, and a multi-arch image without an amd64 variant fails to scan.
 - **One cluster** per scanner.
