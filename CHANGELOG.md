@@ -4,9 +4,12 @@ All notable changes to VIB are documented here.
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-28
+
 ### Added
 - Dependabot version updates for GitHub Actions, Python packages, the scanner base image and the Compose images: weekly, with a 7-day cooldown.
   Trivy is still bumped by hand.
+- An end-to-end smoke test in CI and as `make smoke`: it scans a real image and reads the result back through VictoriaMetrics and Grafana.
 - Kubernetes: set `K8S_KUBECONFIG` to also scan the images of running pods in a cluster, by the digest each node reports. They appear under their own
   `host` label (`K8S_CLUSTER_NAME`). Needs only `list` on pods. EKS/GKE exec-plugin kubeconfigs and `imagePullSecrets` are not supported. See
   `docs/kubernetes.md`.
@@ -22,6 +25,7 @@ All notable changes to VIB are documented here.
 ### Changed
 - `GRAFANA_TAG` and `VICTORIAMETRICS_TAG` are replaced by `GRAFANA_IMAGE` and `VICTORIAMETRICS_IMAGE`, which take a full image reference. The old
   names are now ignored: remove them from an existing `.env`. Dependabot cannot update an image whose tag alone is a variable.
+- Grafana 13.2.3 → 13.4.0, VictoriaMetrics 1.153.0 → 1.159.0, scanner base image Python 3.12 → 3.15, `docker` package 7.1.0 → 7.2.0.
 
 ### Fixed
 - On ARM hosts, images read from a registry were scanned as `linux/amd64`, not as the variant the host runs. This affected `ADDITIONAL_IMAGES` the host
