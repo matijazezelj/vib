@@ -4,6 +4,14 @@ All notable changes to VIB are documented here.
 
 ## [Unreleased]
 
+### Added
+- Dependabot version updates for GitHub Actions, Python packages, the scanner base image and the Compose images: weekly, with a 7-day cooldown.
+  Trivy is still bumped by hand.
+
+### Changed
+- `GRAFANA_TAG` and `VICTORIAMETRICS_TAG` are replaced by `GRAFANA_IMAGE` and `VICTORIAMETRICS_IMAGE`, which take a full image reference. The old
+  names are now ignored: remove them from an existing `.env`. Dependabot cannot update an image whose tag alone is a variable.
+
 ## [0.2.0] — 2026-12-06
 
 ### Added

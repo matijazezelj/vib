@@ -1,0 +1,42 @@
+# Weekly version updates. A release must be 7 days old before it is proposed, so a broken or
+# compromised one has time to be caught upstream. Cooldown does not delay security updates.
+#
+# Not covered: TRIVY_VERSION and its sha256 sums in scanner/Dockerfile. Bump those by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /scanner
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /scanner
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      compose-images:
+        update-types: [minor, patch]

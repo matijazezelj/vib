@@ -63,8 +63,8 @@ Copy `.env.example` to `.env` and adjust:
 | `BIND_ADDR` | `127.0.0.1` | Interface the Grafana/VictoriaMetrics ports bind to |
 | `AIB_BASE_URL` | — | AIB URL to feed critical/high findings into asset graph |
 | `AIB_API_TOKEN` | — | AIB API token |
-| `GRAFANA_TAG` | `13.2.3` | Grafana image tag (pinned; bump deliberately) |
-| `VICTORIAMETRICS_TAG` | `v1.153.0` | VictoriaMetrics image tag (pinned; bump deliberately) |
+| `GRAFANA_IMAGE` | pinned in `docker-compose.yml` | Full Grafana image reference (`grafana/grafana:<tag>`) |
+| `VICTORIAMETRICS_IMAGE` | pinned in `docker-compose.yml` | Full VictoriaMetrics image reference (`victoriametrics/victoria-metrics:<tag>`) |
 
 ---
 
