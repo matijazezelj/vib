@@ -19,6 +19,8 @@ import docker
 import requests
 import schedule
 
+import ignores
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(message)s",
@@ -64,6 +66,7 @@ if TRIVY_TIMEOUT <= 0:
     logger.error("FATAL: TRIVY_TIMEOUT must be greater than 0, got %r", TRIVY_TIMEOUT)
     sys.exit(1)
 IGNORE_UNFIXED = os.environ.get("IGNORE_UNFIXED", "false").lower() == "true"
+ignores.check_config()
 
 AIB_BASE_URL = os.environ.get("AIB_BASE_URL", "").rstrip("/")
 AIB_API_TOKEN = os.environ.get("AIB_API_TOKEN", "")
@@ -152,6 +155,7 @@ def scan_image(image: str, docker_url: str = "") -> Optional[dict]:
     ]
     if IGNORE_UNFIXED:
         cmd.append("--ignore-unfixed")
+    cmd += ignores.trivy_args(image)
     host = ["--docker-host", docker_url] if docker_url else []
 
     logger.info("Scanning %s", image)
@@ -634,6 +638,7 @@ def run_scan() -> None:
     # An interrupted scan did not see every image, so it cannot tell which ones are gone.
     if not _shutdown.is_set():
         zero_stale_series(emitted, scanned_hosts, failed, scan_ts)
+        ignores.report_files(all_hosts_scanned={name for name, _ in hosts} <= scanned_hosts)
 
     push_scan_summary(images_scanned, total_vulns, scan_ts)
     logger.info("─── Scan complete: %d images across %d host(s), %d vulnerabilities ───",
