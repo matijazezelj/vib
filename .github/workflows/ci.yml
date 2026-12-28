@@ -29,6 +29,11 @@ jobs:
         run: |
           pip install -q -r scanner/requirements.txt
           python -m unittest discover -s scanner/tests -v
-      - name: Build local images
-        run: |
-          docker compose build
+
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build, scan one image, check VictoriaMetrics and Grafana
+        run: ./scripts/smoke-test.sh
