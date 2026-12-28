@@ -63,6 +63,8 @@ Copy `.env.example` to `.env` and adjust:
 | `BIND_ADDR` | `127.0.0.1` | Interface the Grafana/VictoriaMetrics ports bind to |
 | `AIB_BASE_URL` | — | AIB URL to feed critical/high findings into asset graph |
 | `AIB_API_TOKEN` | — | AIB API token |
+| `ALERT_WEBHOOK_URL` | — | Slack or Teams webhook that gets one message per scan with new critical CVEs; empty = off. See [docs/integrations.md](docs/integrations.md#alerting) |
+| `ALERT_WEBHOOK_TYPE` | — | `slack` or `teams`; required when `ALERT_WEBHOOK_URL` is set |
 | `GRAFANA_IMAGE` | pinned in `docker-compose.yml` | Full Grafana image reference (`grafana/grafana:<tag>`) |
 | `VICTORIAMETRICS_IMAGE` | pinned in `docker-compose.yml` | Full VictoriaMetrics image reference (`victoriametrics/victoria-metrics:<tag>`) |
 
