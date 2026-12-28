@@ -7,6 +7,10 @@ All notable changes to VIB are documented here.
 ### Added
 - Dependabot version updates for GitHub Actions, Python packages, the scanner base image and the Compose images: weekly, with a 7-day cooldown.
   Trivy is still bumped by hand.
+- Kubernetes: set `K8S_KUBECONFIG` to also scan the images of running pods in a cluster, by the digest each node reports. They appear under their own
+  `host` label (`K8S_CLUSTER_NAME`). Needs only `list` on pods. EKS/GKE exec-plugin kubeconfigs and `imagePullSecrets` are not supported. See
+  `docs/kubernetes.md`.
+- The scanner image now contains `kubectl` 1.37.4 (about 58 MB), checked against pinned sha256 sums. It is bumped by hand, like Trivy.
 
 ### Changed
 - `GRAFANA_TAG` and `VICTORIAMETRICS_TAG` are replaced by `GRAFANA_IMAGE` and `VICTORIAMETRICS_IMAGE`, which take a full image reference. The old
