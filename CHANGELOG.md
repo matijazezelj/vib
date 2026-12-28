@@ -24,6 +24,8 @@ All notable changes to VIB are documented here.
   names are now ignored: remove them from an existing `.env`. Dependabot cannot update an image whose tag alone is a variable.
 
 ### Fixed
+- On ARM hosts, images read from a registry were scanned as `linux/amd64`, not as the variant the host runs. This affected `ADDITIONAL_IMAGES` the host
+  has no copy of and the registry retry. For Kubernetes nodes that are not amd64, set `K8S_PLATFORM`.
 - The alerting docs suggested a remote_write to VictoriaMetrics for Alertmanager, which does not raise alerts. They now point to vmalert.
 
 ## [0.2.0] — 2026-12-06

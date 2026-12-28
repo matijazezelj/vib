@@ -35,6 +35,7 @@ services:
       - K8S_KUBECONFIG=${K8S_KUBECONFIG:-}
       - K8S_CONTEXT=${K8S_CONTEXT:-}
       - K8S_NAMESPACES=${K8S_NAMESPACES:-}
+      - K8S_PLATFORM=${K8S_PLATFORM:-}
       - K8S_CLUSTER_NAME=${K8S_CLUSTER_NAME:-kubernetes}
     networks:
       - vib

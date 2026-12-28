@@ -13,6 +13,7 @@ logger = logging.getLogger("vib")
 
 KUBECTL_TIMEOUT = 60
 _NAMESPACE = re.compile(r"[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?")
+_PLATFORM = re.compile(r"[a-z0-9]+/[a-z0-9]+(/[a-z0-9]+)?")
 _REPO_DIGEST = re.compile(r"[^@\s]+@sha256:[0-9a-f]{64}")
 
 
@@ -21,6 +22,7 @@ class Cluster(NamedTuple):
     kubeconfig: str
     context: str = ""
     namespaces: tuple[str, ...] = ()
+    platform: str = ""
 
 
 def _kubectl(cluster: Cluster, *args: str) -> subprocess.CompletedProcess:
@@ -44,6 +46,7 @@ def load_config(docker_hosts: Callable[[], list[tuple[str, str]]]) -> Optional[C
         context=os.environ.get("K8S_CONTEXT", "").strip(),
         namespaces=tuple(dict.fromkeys(
             ns.strip() for ns in os.environ.get("K8S_NAMESPACES", "").split(",") if ns.strip())),
+        platform=os.environ.get("K8S_PLATFORM", "").strip().lower(),
     )
     problem = _config_problem(cluster, {name for name, _ in docker_hosts()} | {"additional"})
     if problem:
@@ -58,6 +61,8 @@ def _config_problem(cluster: Cluster, taken: set[str]) -> Optional[str]:
     for ns in cluster.namespaces:
         if not _NAMESPACE.fullmatch(ns):
             return f"K8S_NAMESPACES must be a comma-separated list of namespace names, got {ns!r}"
+    if cluster.platform and not _PLATFORM.fullmatch(cluster.platform):
+        return f"K8S_PLATFORM must look like linux/arm64, got {cluster.platform!r}"
     # Docker creates an empty directory when the source of a bind mount does not exist.
     if not os.path.isfile(cluster.kubeconfig) or not os.access(cluster.kubeconfig, os.R_OK):
         return f"K8S_KUBECONFIG {cluster.kubeconfig!r} is not a readable file; is it mounted into the container?"
