@@ -2,15 +2,16 @@
 
 ## AIB — Asset Inventory in a Box
 
-VIB can push critical and high-severity findings into [AIB](https://github.com/matijazezelj/aib), linking vulnerabilities to assets in your inventory graph. This lets you answer questions like "which of my production services has a critical unpatched CVE?" directly inside AIB.
+VIB can POST critical and high-severity findings to [AIB](https://github.com/matijazezelj/aib). The current implementation sends the original image reference with the findings; it does not look up an asset node or send a `node_id`. Automatic asset resolution is not implemented in VIB.
 
 ### How it works
 
-After each scan, VIB:
-1. Filters findings to `CRITICAL` and `HIGH` severity only
-2. Derives the image name (e.g. `nginx` from `nginx:latest`)
-3. Calls AIB's `GET /api/v1/graph/nodes/resolve?hostname=<image-name>` to find the matching asset node
-4. POSTs findings to `POST /api/v1/graph/findings` on that node
+When `AIB_BASE_URL` is configured, VIB:
+1. Filters findings to `CRITICAL` and `HIGH` severity only; sends nothing if there are no matches
+2. Builds a payload from the first 20 matching findings, with lowercase severity values
+3. Sends `POST /api/v1/graph/findings` with the original image reference and the findings
+
+There is no `GET /api/v1/graph/nodes/resolve` call. Any association with inventory assets depends on the receiving service; VIB does not establish that association itself.
 
 ### Setup
 
@@ -21,29 +22,21 @@ AIB_BASE_URL=http://aib:8080
 AIB_API_TOKEN=your-token-here
 ```
 
-If AIB is on the same Docker network, use the container name. Otherwise use the host/IP.
+If AIB is on the same Docker network, use the container name. Otherwise use the host/IP. When `AIB_API_TOKEN` is set, VIB sends it as a Bearer token.
 
 ### Finding format sent to AIB
 
 ```json
 {
-  "node_id": "k8s:pod:default/nginx",
-  "source": "vib-trivy",
+  "image": "nginx:latest",
   "findings": [
     {
-      "id": "CVE-2024-1234",
-      "severity": "CRITICAL",
-      "title": "CVE-2024-1234 in libssl3 (nginx:latest)",
-      "description": "...",
-      "remediation": "Upgrade to libssl3 3.0.x",
-      "metadata": {
-        "package": "libssl3",
-        "installed_version": "3.0.2-0ubuntu1",
-        "fixed_version": "3.0.2-0ubuntu1.10",
-        "cvss_score": "9.8",
-        "has_fix": "true",
-        "image": "nginx:latest"
-      }
+      "title": "[VIB] CVE-2024-1234 in libssl3 (CRITICAL)",
+      "severity": "critical",
+      "source": "vib",
+      "image": "nginx:latest",
+      "cve_id": "CVE-2024-1234",
+      "fixed_version": "3.0.2-0ubuntu1.10"
     }
   ]
 }
@@ -51,13 +44,13 @@ If AIB is on the same Docker network, use the container name. Otherwise use the 
 
 ### Graceful degradation
 
-If AIB is unreachable or the hostname can't be resolved to a node, VIB logs a warning and continues — AIB integration never blocks or fails the scan cycle.
+VIB uses a 10-second request timeout. Request exceptions and responses other than HTTP 200, 201, or 204 are logged as warnings rather than raised as scan failures. There is no asset-lookup failure path because VIB does not perform that lookup.
 
 ---
 
-## SIB — Security Intelligence in a Box
+## SIB — SIEM in a Box
 
-[SIB](https://github.com/matijazezelj/sib) can query AIB for asset context, which means VIB findings surfaced via AIB will automatically enrich SIB's LLM-powered alert triage. No direct VIB↔SIB integration is needed — AIB is the bridge.
+VIB does not resolve its findings to AIB asset nodes, so this reporting path alone does not establish automatic enrichment of [SIB](https://github.com/matijazezelj/sib) alert triage. Any downstream enrichment requires the receiving services to support the payload and associate it with the relevant assets.
 
 ---
 

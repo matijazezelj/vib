@@ -109,10 +109,10 @@ VIB can feed critical and high-severity findings into [AIB (Asset Inventory in a
 
 | Tool | What it does |
 |------|-------------|
-| [SIB](https://github.com/matijazezelj/sib) | Security Intelligence in a Box — alert triage via LLM |
+| [SIB](https://github.com/matijazezelj/sib) | SIEM in a Box — alert triage via LLM |
 | [AIB](https://github.com/matijazezelj/aib) | Asset Inventory in a Box — asset graph |
 | [OIB](https://github.com/matijazezelj/oib) | Observability in a Box |
-| [NIB](https://github.com/matijazezelj/nib) | Notifications in a Box |
+| [NIB](https://github.com/matijazezelj/nib) | NIDS in a Box |
 | **VIB** | **Vulnerability in a Box** |
 
 ---
