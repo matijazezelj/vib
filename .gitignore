@@ -11,3 +11,5 @@ vib-kubeconfig
 ignores/*
 !ignores/README.md
 sboms/
+backups/
+.test-backup-*/

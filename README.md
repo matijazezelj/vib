@@ -129,6 +129,21 @@ VIB can also scan the images of running pods, using a read-only kubeconfig you m
 
 ---
 
+## Backup and restore
+
+```bash
+make backup                                # writes backups/vib-<time>
+make restore BACKUP=backups/vib-<time>
+```
+
+It holds the scan history, Grafana, the SBOMs, `.env` and your ignore lists. VIB stops for the copy, usually for a few seconds, so that the data is consistent.
+
+- The backup contains the passwords and tokens from `.env`. Only your user can read it. Encrypt it before you copy it to another machine.
+- A damaged backup is refused before anything changes.
+- After a complete loss, clone the repository and run `make restore`. It puts `.env` back and starts VIB.
+- An existing `.env` is never overwritten. If yours differs, the restore stops and tells you what to do.
+- `make test-backup` loses and restores a throwaway copy. It needs a machine where VIB isn't running.
+
 ## AIB integration
 
 VIB can send critical and high-severity findings to an endpoint meant for [AIB (Asset Inventory in a Box)](https://github.com/matijazezelj/aib). **No AIB release has this endpoint yet**, so AIB answers 404 and stores nothing. See [docs/integrations.md](docs/integrations.md).

@@ -37,3 +37,5 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build, scan one image, check VictoriaMetrics and Grafana
         run: ./scripts/smoke-test.sh
+      - name: Lose all data and restore it from a backup
+        run: make test-backup
