@@ -69,7 +69,7 @@ Copy `.env.example` to `.env` and adjust:
 | `K8S_PLATFORM` | `linux/amd64` | Platform of the nodes, for multi-platform images (`linux/arm64` on ARM) |
 | `K8S_CLUSTER_NAME` | `kubernetes` | `host` label for the cluster's images; must differ from every Docker host name and from `additional` |
 | `BIND_ADDR` | `127.0.0.1` | Interface the Grafana/VictoriaMetrics ports bind to |
-| `AIB_BASE_URL` | — | AIB URL to feed critical/high findings into asset graph |
+| `AIB_BASE_URL` | — | URL to send critical/high findings to. No AIB release accepts them yet, see [docs/integrations.md](docs/integrations.md) |
 | `AIB_API_TOKEN` | — | AIB API token |
 | `ALERT_WEBHOOK_URL` | — | Slack or Teams webhook that gets one message per scan with new critical CVEs; empty = off. See [docs/integrations.md](docs/integrations.md#alerting) |
 | `ALERT_WEBHOOK_TYPE` | — | `slack` or `teams`; required when `ALERT_WEBHOOK_URL` is set |
@@ -131,7 +131,7 @@ VIB can also scan the images of running pods, using a read-only kubeconfig you m
 
 ## AIB integration
 
-VIB can feed critical and high-severity findings into [AIB (Asset Inventory in a Box)](https://github.com/matijazezelj/aib), enriching your asset graph with live vulnerability data. See [docs/integrations.md](docs/integrations.md).
+VIB can send critical and high-severity findings to an endpoint meant for [AIB (Asset Inventory in a Box)](https://github.com/matijazezelj/aib). **No AIB release has this endpoint yet**, so AIB answers 404 and stores nothing. See [docs/integrations.md](docs/integrations.md).
 
 ---
 
