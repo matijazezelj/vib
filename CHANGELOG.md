@@ -4,10 +4,11 @@ All notable changes to VIB are documented here.
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-30
+
 ### Added
 
 - `make backup` and `make restore`: the data, Grafana and `.env` in one private folder. A damaged backup is refused before anything changes.
-
 
 ### Fixed
 - After a scan, the tiles and the severity chart showed "No data" or the previous scan's numbers for up to half an hour, while the table already had the
