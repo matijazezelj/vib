@@ -1,4 +1,4 @@
-.PHONY: up down restart logs build clean scan-now test smoke
+.PHONY: up down restart logs build clean scan-now test smoke backup restore test-backup
 
 up:
 	docker compose up -d
@@ -24,6 +24,17 @@ smoke:
 
 scan-now:
 	docker exec vib-scanner python /app/scanner.py --once
+
+# Stops the containers for the copy. The backup holds secrets, see README.md.
+backup:
+	@scripts/backup.sh backup
+
+restore:
+	@scripts/backup.sh restore "$(BACKUP)"
+
+# Loses and restores a throwaway copy
+test-backup:
+	@scripts/test-backup.sh
 
 clean:
 	docker compose down -v

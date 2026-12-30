@@ -2,6 +2,8 @@
 
 ## AIB — Asset Inventory in a Box
 
+> **Not working yet.** No AIB release has the endpoint `POST /api/v1/graph/findings`. AIB answers 404, VIB logs a warning, and nothing is stored. Leave `AIB_BASE_URL` empty unless your own service accepts this format.
+
 VIB can POST critical and high-severity findings to [AIB](https://github.com/matijazezelj/aib). The current implementation sends the original image reference with the findings; it does not look up an asset node or send a `node_id`. Automatic asset resolution is not implemented in VIB.
 
 ### How it works

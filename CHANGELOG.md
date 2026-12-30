@@ -4,6 +4,17 @@ All notable changes to VIB are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- `make backup` and `make restore`: the data, Grafana and `.env` in one private folder. A damaged backup is refused before anything changes.
+
+
+### Fixed
+- After a scan, the tiles and the severity chart showed "No data" or the previous scan's numbers for up to half an hour, while the table already had the
+  new ones. They now ask for the current value instead of the last step of a 7-day graph.
+- The documentation said that VIB feeds findings into AIB. It never did: no AIB release has the endpoint, so AIB answered 404 and stored nothing. The
+  documentation says so now, and so does the scanner's warning.
+
 ## [0.3.0] — 2026-12-28
 
 ### Added

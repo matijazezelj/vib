@@ -572,7 +572,10 @@ def report_to_aib(image: str, vulns: list[dict]) -> None:
             headers=headers,
             timeout=10,
         )
-        if resp.status_code not in (200, 201, 204):
+        if resp.status_code == 404:
+            logger.warning("AIB_BASE_URL has no findings API (HTTP 404), so nothing was stored. "
+                           "No AIB release has one yet, see docs/integrations.md")
+        elif resp.status_code not in (200, 201, 204):
             logger.warning("AIB findings push returned %d", resp.status_code)
         else:
             logger.info("Reported %d findings to AIB for %s", len(findings_payload), image)
