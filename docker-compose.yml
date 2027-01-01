@@ -59,7 +59,7 @@ services:
       - vib
 
   vib-grafana:
-    image: ${GRAFANA_IMAGE:-grafana/grafana:13.4.0}
+    image: ${GRAFANA_IMAGE:-grafana/grafana:13.4.1}
     container_name: vib-grafana
     restart: unless-stopped
     ports:
